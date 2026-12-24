@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="noodp" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge, chrome=1">
+        <title>基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作 - lxkaka</title><meta name="Description" content="上一篇，Claude 等 Codex 交回一个 UUID。这一次，四个实施会话交回五个 PR。沿着一次网关改造，看看 Claude Lead 怎么分派任务、组织独立评审和跨仓验收。"><meta property="og:url" content="https://lxkaka.wang/orca-agent-team-workflow/">
+  <meta property="og:site_name" content="lxkaka">
+  <meta property="og:title" content="基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作">
+  <meta property="og:description" content="上一篇，Claude 等 Codex 交回一个 UUID。这一次，四个实施会话交回五个 PR。沿着一次网关改造，看看 Claude Lead 怎么分派任务、组织独立评审和跨仓验收。">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:type" content="article">
+    <meta property="article:section" content="posts">
+    <meta property="article:published_time" content="2026-12-24T16:13:00+08:00">
+    <meta property="article:modified_time" content="2026-12-24T16:38:53+08:00">
+    <meta property="article:tag" content="Orca">
+    <meta property="article:tag" content="Claude Code">
+    <meta property="article:tag" content="Codex">
+    <meta property="article:tag" content="Dev Container">
+    <meta property="article:tag" content="Multi-Agent">
+    <meta property="article:tag" content="Git Worktree">
+    <meta property="og:image" content="https://lxkaka.wang/logo.png">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://lxkaka.wang/logo.png">
+  <meta name="twitter:title" content="基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作">
+  <meta name="twitter:description" content="上一篇，Claude 等 Codex 交回一个 UUID。这一次，四个实施会话交回五个 PR。沿着一次网关改造，看看 Claude Lead 怎么分派任务、组织独立评审和跨仓验收。">
+<meta name="application-name" content="lxkaka">
+<meta name="apple-mobile-web-app-title" content="lxkaka"><meta name="theme-color" content="#ffffff"><meta name="msapplication-TileColor" content="#da532c"><link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5"><link rel="manifest" href="/site.webmanifest"><link rel="canonical" href="https://lxkaka.wang/orca-agent-team-workflow/" /><link rel="prev" href="https://lxkaka.wang/remote-orca-agent-collaboration/" /><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/normalize.css@8.0.1/normalize.min.css"><link rel="stylesheet" href="/css/style.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@5.13.0/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/animate.css@3.7.2/animate.min.css"><script type="application/ld+json">
+    {
+        "@context": "http://schema.org",
+        "@type": "BlogPosting",
+        "headline": "基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作",
+        "inLanguage": "zh-CN",
+        "mainEntityOfPage": {
+            "@type": "WebPage",
+            "@id": "https:\/\/lxkaka.wang\/orca-agent-team-workflow\/"
+        },"image": {
+                "@type": "ImageObject",
+                "url": "https:\/\/lxkaka.wang\/cover.png",
+                "width":  800 ,
+                "height":  600 
+            },"genre": "posts","keywords": "Orca, Claude Code, Codex, Dev Container, Multi-Agent, Git Worktree","wordcount":  4983 ,
+        "url": "https:\/\/lxkaka.wang\/orca-agent-team-workflow\/","datePublished": "2026-12-24T16:13:00+08:00","dateModified": "2026-12-24T16:38:53+08:00","license": "This work is licensed under a Creative Commons Attribution-NonCommercial 4.0 International License.","publisher": {
+                "@type": "Organization",
+                "name": "xxxx",
+                "logo": {
+                "@type": "ImageObject",
+                "url": "https:\/\/lxkaka.wang\/logo.png",
+                "width":  127 ,
+                "height":  40 
+                }
+            },"author": {
+                "@type": "Person",
+                "name": "lxkaka"
+            },"description": "上一篇，Claude 等 Codex 交回一个 UUID。这一次，四个实施会话交回五个 PR。沿着一次网关改造，看看 Claude Lead 怎么分派任务、组织独立评审和跨仓验收。"
+    }
+    </script></head>
+    <body header-desktop="fixed" header-mobile="auto"><script type="text/javascript">(window.localStorage && localStorage.getItem('theme') ? localStorage.getItem('theme') === 'dark' : ('auto' === 'auto' ? window.matchMedia('(prefers-color-scheme: dark)').matches : 'auto' === 'dark')) && document.body.setAttribute('theme', 'dark');</script>
+
+        <div id="mask"></div><div class="wrapper"><header class="desktop" id="header-desktop">
+    <div class="header-wrapper">
+        <div class="header-title">
+            <a href="/" title="lxkaka"><span class="header-title-pre"><i class='far fa-kiss-wink-heart fa-fw'></i></span>lxkaka</a>
+        </div>
+        <div class="menu">
+            <div class="menu-inner"><a class="menu-item" href="/posts/"> 所有文章 </a><a class="menu-item" href="/tags/"> 标签 </a><a class="menu-item" href="/categories/"> 分类 </a><a class="menu-item" href="/friend/"> 友链 </a><a class="menu-item" href="/about/"> 关于 </a><span class="menu-item delimiter"></span><span class="menu-item search" id="search-desktop">
+                        <input type="text" placeholder="搜索文章标题或内容..." id="search-input-desktop">
+                        <a href="javascript:void(0);" class="search-button search-toggle" id="search-toggle-desktop" title="搜索">
+                            <i class="fas fa-search fa-fw"></i>
+                        </a>
+                        <a href="javascript:void(0);" class="search-button search-clear" id="search-clear-desktop" title="清空">
+                            <i class="fas fa-times-circle fa-fw"></i>
+                        </a>
+                        <span class="search-button search-loading" id="search-loading-desktop">
+                            <i class="fas fa-spinner fa-fw fa-spin"></i>
+                        </span>
+                    </span><a href="javascript:void(0);" class="menu-item theme-switch" title="切换主题">
+                    <i class="fas fa-adjust fa-fw"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</header><header class="mobile" id="header-mobile">
+    <div class="header-container">
+        <div class="header-wrapper">
+            <div class="header-title">
+                <a href="/" title="lxkaka"><span class="header-title-pre"><i class='far fa-kiss-wink-heart fa-fw'></i></span>lxkaka</a>
+            </div>
+            <div class="menu-toggle" id="menu-toggle-mobile">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+        <div class="menu" id="menu-mobile"><div class="search-wrapper">
+                    <div class="search mobile" id="search-mobile">
+                        <input type="text" placeholder="搜索文章标题或内容..." id="search-input-mobile">
+                        <a href="javascript:void(0);" class="search-button search-toggle" id="search-toggle-mobile" title="搜索">
+                            <i class="fas fa-search fa-fw"></i>
+                        </a>
+                        <a href="javascript:void(0);" class="search-button search-clear" id="search-clear-mobile" title="清空">
+                            <i class="fas fa-times-circle fa-fw"></i>
+                        </a>
+                        <span class="search-button search-loading" id="search-loading-mobile">
+                            <i class="fas fa-spinner fa-fw fa-spin"></i>
+                        </span>
+                    </div>
+                    <a href="javascript:void(0);" class="search-cancel" id="search-cancel-mobile">
+                        取消
+                    </a>
+                </div><a class="menu-item" href="/posts/" title="">所有文章</a><a class="menu-item" href="/tags/" title="">标签</a><a class="menu-item" href="/categories/" title="">分类</a><a class="menu-item" href="/friend/" title="">友链</a><a class="menu-item" href="/about/" title="">关于</a><a href="javascript:void(0);" class="menu-item theme-switch" title="切换主题">
+                <i class="fas fa-adjust fa-fw"></i>
+            </a></div>
+    </div>
+</header>
+<div class="search-dropdown desktop">
+    <div id="search-dropdown-desktop"></div>
+</div>
+<div class="search-dropdown mobile">
+    <div id="search-dropdown-mobile"></div>
+</div>
+<main class="main">
+                <div class="container"><div class="toc" id="toc-auto">
+            <h2 class="toc-title">目录</h2>
+            <div class="toc-content" id="toc-content-auto"></div>
+        </div><article class="page single"><h1 class="single-title animated flipInX">基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作</h1><div class="post-meta">
+            <div class="post-meta-line"><span class="post-author"><a href="https://www.lxkaka.wang" title="Author" target="_blank" rel="noopener noreffer author" class="author"><i class="fas fa-user-circle fa-fw"></i>lxkaka</a></span>&nbsp;<span class="post-category">收录于 <a href="/categories/ai/"><i class="far fa-folder fa-fw"></i>AI</a>&nbsp;<a href="/categories/%E5%B7%A5%E7%A8%8B%E6%95%88%E7%8E%87/"><i class="far fa-folder fa-fw"></i>工程效率</a>&nbsp;<a href="/categories/%E5%AE%9E%E6%88%98/"><i class="far fa-folder fa-fw"></i>实战</a></span></div>
+            <div class="post-meta-line"><i class="far fa-calendar-alt fa-fw"></i>&nbsp;<time datetime="2026-12-24">2026-12-24</time>&nbsp;<i class="fas fa-pencil-alt fa-fw"></i>&nbsp;约 4983 字&nbsp;
+                <i class="far fa-clock fa-fw"></i>&nbsp;预计阅读 10 分钟&nbsp;</div>
+        </div><div class="details toc" id="toc-static"  kept="">
+                <div class="details-summary toc-title">
+                    <span>目录</span>
+                    <span><i class="details-icon fas fa-angle-right"></i></span>
+                </div>
+                <div class="details-content toc-content" id="toc-content-static"><nav id="TableOfContents">
+  <ul>
+    <li><a href="#上一篇里的发起方现在负责多久">上一篇里的「发起方」，现在负责多久</a></li>
+    <li><a href="#先让两个会话各自设计一遍">先让两个会话各自设计一遍</a></li>
+    <li><a href="#四个实施会话怎么并行">四个实施会话怎么并行</a></li>
+    <li><a href="#收到完成消息lead-能确认什么">收到完成消息，Lead 能确认什么</a></li>
+    <li><a href="#评审时lead-和-codex-分别看什么">评审时，Lead 和 Codex 分别看什么</a></li>
+    <li><a href="#把几个-pr-放到一起验收">把几个 PR 放到一起验收</a></li>
+    <li><a href="#第二天我从哪里接着做">第二天，我从哪里接着做</a></li>
+  </ul>
+</nav></div>
+            </div><div class="content" id="content"><p><a href="/remote-orca-agent-collaboration/#%e4%b8%80%e6%ac%a1%e7%9c%9f%e5%ae%9e%e7%9a%84%e5%be%80%e8%bf%94%e9%aa%8c%e8%af%81" rel="">上一篇《基于 Orca 的远程多 Agent 协作开发》</a>里，我让 Claude 等 Codex 交回一个 UUID。</p>
+<p>这个值由 Codex 在另一个终端里随机生成。Claude 事先不知道答案。等两个终端打印出同一串字符，我就知道这次委派跑通了。Claude 能把任务交出去，等对方做完，拿到结果再接着干。</p>
+<p>最近做网关改造，第一批工作派给了四个实施会话，交回来五个 PR。假设五个 PR 的 CI 全绿了，客户端上传一个文件，经过新网关，沿着返回的地址还能把原文件下载回来吗？</p>
+<p>这一次，哪怕把五条完成消息都读一遍，我也回答不了这个问题。得有人选出能一起跑的几个版本，把服务启动起来，再让一个会话从客户端走一遍。</p>
+<p>上一篇结尾，我给过这样一条日常指令：</p>
+<blockquote>
+<p>让 Codex 实施刚才确定的方案，你等待它完成，然后读取结果并检查测试。</p>
+</blockquote>
+<p>现在做这次网关改造，我给 Claude 的任务更接近下面这样：</p>
+<blockquote>
+<p>按确认过的方案开始第一批。把网关、后端和计量放在一起验。告诉我哪些调用已经跟原来一致，哪些还得去 staging 测。先别切流量。</p>
+</blockquote>
+<p>这两句话里，变化最大的是谁来安排下一步。以前我在对话里点名谁做、谁等、回来以后查什么。现在有一个 Claude Code 会话从设计一直跟到验收，负责把这些事接起来。我叫它 <strong>Lead</strong>。</p>
+<p><figure><a class="lightgallery" href="/images/orca-agent-team-workflow/orca-tree.png" title="Orca 实际工作树中的 Claude 和 Codex 会话" data-thumbnail="/images/orca-agent-team-workflow/orca-tree.png" data-sub-html="<h2>图 1　Orca 实拍。父工作区下有 13 个子项，图中展开的三棵工作树保留了 9 个会话。项目名和部分消息已遮挡。</h2><p>Orca 实际工作树中的 Claude 和 Codex 会话</p>">
+        <img
+            class="lazyload"
+            src="/svg/loading/normal.min.svg"
+            data-src="/images/orca-agent-team-workflow/orca-tree.png"
+            data-srcset="/images/orca-agent-team-workflow/orca-tree.png, /images/orca-agent-team-workflow/orca-tree.png 1.5x, /images/orca-agent-team-workflow/orca-tree.png 2x"
+            data-sizes="auto"
+            alt="Orca 实际工作树中的 Claude 和 Codex 会话" />
+    </a><figcaption class="image-caption">图 1　Orca 实拍。父工作区下有 13 个子项，图中展开的三棵工作树保留了 9 个会话。项目名和部分消息已遮挡。</figcaption>
+    </figure></p>
+<p>看最上面的网关工作树就能读出分工。Claude 负责实施，下面三个 Codex 会话分别做规格评审、本地实测和 staging 验收。这里能看到已经结束的会话，所以不能把列表长度当成同时运行的 Agent 数量。</p>
+<h2 id="上一篇里的发起方现在负责多久">上一篇里的「发起方」，现在负责多久</h2>
+<p>上一篇有个约定，谁需要等结果回来继续，谁就临时协调这一轮。Claude 可以派 Codex，Codex 也可以反过来派 Claude。只交接一次时，这个约定很好用。</p>
+<p>网关入口的实现会话可以把代码交给 Codex 评审。可评审结束时，后端的修改可能还没合并，计量账本又刚推了一个修复。要决定今晚拿哪几个提交一起验，光看入口这个会话的上下文就不够了。</p>
+<p>所以现在我把协调的范围从一轮委派延长到一个项目阶段。<strong>实施和评审会话按任务开，Lead 要记住这些任务之间的关系。</strong></p>
+<p>运行环境沿用上一篇的配置。Mac 上开 Orca，Orca Server、Claude Code 和 Codex 在远程 Dev Container 里。下面这些角色都是容器里的会话，分工写在协作手册里。</p>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>当前常用的模型</th>
+<th>负责的事情</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lead</td>
+<td>Claude Code，Opus</td>
+<td>跟我确定范围，写设计和任务说明，分配工作，核对规格，决定下一步</td>
+</tr>
+<tr>
+<td>实施</td>
+<td>Claude Opus 5.6，medium</td>
+<td>写代码、跑自测、开 PR、跟进 CI、修复评审确认的问题</td>
+</tr>
+<tr>
+<td>独立设计</td>
+<td>Codex，Astra high</td>
+<td>根据同一份需求独立出方案，供 Lead 对照</td>
+</tr>
+<tr>
+<td>首轮评审</td>
+<td>Codex，Astra high</td>
+<td>检查实现，给出问题位置、触发条件和影响</td>
+</tr>
+<tr>
+<td>验收</td>
+<td>Codex，Astra medium</td>
+<td>按验收清单跑真实流程，记录结果和没覆盖的部分</td>
+</tr>
+<tr>
+<td>只读调研</td>
+<td>Codex，Sol medium</td>
+<td>查清现状，给出证据和仍然不确定的地方</td>
+</tr>
+</tbody>
+</table>
+<p><figure><a class="lightgallery" href="/images/orca-agent-team-workflow/team.svg" title="Lead 与各阶段独立会话的分工" data-thumbnail="/images/orca-agent-team-workflow/team.svg" data-sub-html="<h2>图 2　我和 Lead 确认目标，各会话把结果交回 Lead。</h2><p>Lead 与各阶段独立会话的分工</p>">
+        <img
+            class="lazyload"
+            src="/svg/loading/normal.min.svg"
+            data-src="/images/orca-agent-team-workflow/team.svg"
+            data-srcset="/images/orca-agent-team-workflow/team.svg, /images/orca-agent-team-workflow/team.svg 1.5x, /images/orca-agent-team-workflow/team.svg 2x"
+            data-sizes="auto"
+            alt="Lead 与各阶段独立会话的分工" />
+    </a><figcaption class="image-caption">图 2　我和 Lead 确认目标，各会话把结果交回 Lead。</figcaption>
+    </figure></p>
+<p>实际开多少会话，要看任务。改几行文案，Lead 自己就做了。涉及跨服务行为变化，才会有独立设计、多个实施会话和跨仓验收。有时我也会指定 Codex 做实施，这时评审要另开一个 Codex 会话。</p>
+<p>我负责确定需求、选择有分歧的方案、决定什么时候可以开始，以及允许执行到哪一步。具体怎么拆任务、先看哪个 PR、CI 失败交给谁，通常由 Lead 自己处理。这套协作手册和配套脚本也是 Claude 实现的。</p>
+<h2 id="先让两个会话各自设计一遍">先让两个会话各自设计一遍</h2>
+<p>网关这次要接管一批原来直达后端的请求。开始写代码前，得先弄清楚哪些客户端在用这些接口、怎么鉴权、在哪里计量，以及哪些请求会保持长连接。</p>
+<p>Lead 可以把这些问题交给只读调研会话。调研结果写进文件，标出代码位置、查到的数据和覆盖范围。接下来 Claude 和 Codex 都能读这份材料。</p>
+<p>有一份材料刻意不共享，<strong>Codex 做独立设计时看不到 Lead 的设计稿</strong>。</p>
+<p>比如，网关已经检查过一次身份，后端还要做什么？两个服务分批上线，新旧版本共存时怎么办？如果要比较新旧逻辑的判断，又不能影响正在使用的客户端，在哪儿做比较？</p>
+<p>两个会话各自回答这些问题。Lead 再合成一份可执行的设计，把各服务的责任、兼容期的行为、切换顺序和回退条件写清楚。需要我选择的地方，给出选项和各自的代价。</p>
+<p>我可能会这样结束这轮讨论：</p>
+<blockquote>
+<p>先按这个方案把两边的契约定下来。把切换顺序和回退条件补进设计，先不派实现。</p>
+</blockquote>
+<p>设计文档可以先走 PR。等我明确说可以开始，Lead 再按这份规格派活。这样后面几个实施会话拿到的是同一版约定，评审时也有东西可以逐条对照。</p>
+<h2 id="四个实施会话怎么并行">四个实施会话怎么并行</h2>
+<p>上一篇里，一个任务可以横跨几个仓库，Claude 和 Codex 共享这组 worktree。到了这次改造，先要决定的是，哪些改动应该算同一个任务。</p>
+<p>划分范围时，可以先问一句：这部分工作做完，能不能单独交给另一个会话评审？按这个分法，第一批有四项。</p>
+<table>
+<thead>
+<tr>
+<th>实施会话</th>
+<th>负责范围</th>
+<th>交给其他会话的约定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A · 网关入口</td>
+<td>接收客户端请求，转发到后端</td>
+<td>转发哪些信息，怎样保留原有响应</td>
+</tr>
+<tr>
+<td>B · 后端代理</td>
+<td>识别网关转来的请求</td>
+<td>哪些请求可以放行，失败时返回什么</td>
+</tr>
+<tr>
+<td>C · 计量账本</td>
+<td>记录和核对用量</td>
+<td>如何识别同一次请求，重复提交怎么处理</td>
+</tr>
+<tr>
+<td>D · 基础设施</td>
+<td>在两套部署环境登记所需资源</td>
+<td>服务依赖哪些资源，哪些变更还没有实际应用</td>
+</tr>
+</tbody>
+</table>
+<p>D 涉及两个基础设施仓库，所以四个会话交付了五个 PR。这里也能看出，<strong>会话按一件可以独立交付的工作来分，代码按仓库和分支隔离</strong>。</p>
+<p>独立改动使用不同的 Git worktree。同一个任务需要改两个仓库，就给实施者列出两个工作目录。评审会话可以进入相同的目录读代码，修改仍交回原实施者。这样它能接着自己前面做过的实验往下查，也不会有两个会话同时改一个文件。</p>
+<p>Lead 派给 A 的任务说明，简化后大概是这样：</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span><span class="lnt">5
+</span><span class="lnt">6
+</span><span class="lnt">7
+</span><span class="lnt">8
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">目标        客户端改走网关后，已有调用保持兼容。
+</span></span><span class="line"><span class="cl">已定前提    按设计稿里的接口契约执行，客户端不做适配。
+</span></span><span class="line"><span class="cl">代码        仓库、worktree 绝对路径、分支。
+</span></span><span class="line"><span class="cl">背景        设计稿路径、现有调用样例、相关测试位置。
+</span></span><span class="line"><span class="cl">怎样算跑通  同一组请求分别直连后端和经过网关，
+</span></span><span class="line"><span class="cl">            比较状态码、响应内容和关键响应头。
+</span></span><span class="line"><span class="cl">交付        PR、HEAD SHA、自测结果、CI 结果、未覆盖项。
+</span></span><span class="line"><span class="cl">边界        只做本地验证，不切换线上流量。
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>这里最值得花时间的是「怎样算跑通」。如果只写「支持文件上传」，拿到一个成功响应就可以回来。但两次上传生成的下载地址本来就可能不同，逐字比较响应也不合适。真正要验证的是，返回的地址能不能用，下载回来的内容是不是刚才上传的那份。</p>
+<h2 id="收到完成消息lead-能确认什么">收到完成消息，Lead 能确认什么</h2>
+<p>上一篇把「交给对方接着做」和「等对方做完再回来」分开了。这两个动作现在都还在用。区别在于，即便是直接交接，Lead 也得知道这项工作最后落在了哪个提交上。</p>
+<p>用 Orca 原生任务委派时，Lead 按这次派发的标识找到对应的完成消息。直接交给已有终端时，任务说明里就写明结果交回哪个 Lead 终端。两条路最后都要回答同一个问题：<strong>这次交回来的版本，已经验证到了哪一步？</strong></p>
+<p>以网关入口为例，Lead 可以先拿它的提交做代码评审。要验证文件上传，还得等后端对应的版本就绪。前面任务说明里的「交付」和「怎样算跑通」，就是给这两步分别留的依据。</p>
+<p>派出去以后，Lead 可以继续处理其他工作。实施会话自己跑相关测试、类型检查和格式检查。改动影响运行时行为，还要启动相关服务，跑一条最能说明这次改动有效的真实流程。</p>
+<p>以本地 Agent 服务为例，<code>verify-stack</code> 里有一条现成的流程。创建临时 Agent，让真实模型在沙箱里执行命令，检查回复，最后清理资源。如果改的是异常恢复，还要触发一次相关异常。PR 描述里写清楚跑了什么、看到了什么、还有什么没测。</p>
+<p>代码可以有四套 worktree，本地数据库和服务却可能只有一套。要切换运行中的服务时，实施会话先排队，拿到使用权再记录原始环境，切到自己的分支。测完恢复服务并确认，再交给下一个会话。其他人可以继续写代码、跑单测、做评审。</p>
+<p>开出 PR 后，谁实施，谁继续跟 CI。当前的等待方式是：</p>
+<ul>
+<li>Claude Code 在后台跑 <code>ci-wait</code>，命令结束后继续处理。</li>
+<li>Codex 在 Orca 里运行 <code>ci-wait-notify</code>，结束当前轮次。后台进程等到 CI 出结果，再通过 Orca 给原终端发消息。通知中断时由 Lead 核对状态、恢复任务。</li>
+</ul>
+<p>CI 失败先看日志。自己引入的就修，确认是偶发的运行环境问题可以重跑一次。与本次改动无关，或者同一个失败修了两次还没过，就把证据和卡住的地方交回 Lead。</p>
+<p>正常情况下，实施会话完成时只回报一次。Lead 收到 PR 链接、具体提交、自测证据和 CI 结果。中间只有遇到阻塞或需要决策才主动发消息。进度留在报告里，想了解时随时能看。</p>
+<h2 id="评审时lead-和-codex-分别看什么">评审时，Lead 和 Codex 分别看什么</h2>
+<p>拿到几个 PR 后，Lead 可以先查一次：</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">pr-status <span class="m">123</span> <span class="m">124</span> --repo owner/repo
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>这是我们自己的只读脚本。它把当前提交、CI、自动评审结论、未解决的评论和 PR 描述里的自测记录放在一起。上一个提交拿到的 APPROVE 会标出来，PR 作者写的自测也会标成尚未核实。</p>
+<p>接下来有两件可以同时做的事。</p>
+<p><strong>Codex 审实现。</strong> 拿到一个 PR，沿调用链看具体的代码。比如长连接建立时检查了身份，连接已经建立以后，原有权限被撤销了，谁负责关掉这条连接？</p>
+<p><strong>Lead 对规格。</strong> 把已经确认的设计逐项映射到代码位置，列出符合、偏离和缺失的部分。几个 PR 单独看都合理，也可能出现入口以为后端会处理、后端以为入口已经处理的情况。</p>
+<p>自动评审、Codex 和 Lead 的意见汇到一起，由 Lead 判断问题是否真实、触发频率、影响和修复成本。确认要改的内容合成一份清单，发回原实施会话。修复后 Lead 对照清单读新的 diff，必要时跑定向测试或做反证。</p>
+<p>算上首轮，最多三轮。第三轮还有新的阻塞问题，先停下来判断设计要不要改，或者 PR 是否应该拆开。</p>
+<h2 id="把几个-pr-放到一起验收">把几个 PR 放到一起验收</h2>
+<p>现在可以回答开头那个文件上传的问题了。</p>
+<p>Lead 从各个实施会话的回报里取出提交版本，把入口、后端和计量这几部分放进同一份验收清单，连同启动环境和预期结果一起交给独立的 Codex 会话。这次它站在客户端一侧，拿同一组输入分别访问两条路径。</p>
+<p><figure><a class="lightgallery" href="/images/orca-agent-team-workflow/paths.svg" title="同一组请求经原路径和新入口分别到达后端" data-thumbnail="/images/orca-agent-team-workflow/paths.svg" data-sub-html="<h2>图 3　兼容性验收时，两条路径要使用同一组输入。</h2><p>同一组请求经原路径和新入口分别到达后端</p>">
+        <img
+            class="lazyload"
+            src="/svg/loading/normal.min.svg"
+            data-src="/images/orca-agent-team-workflow/paths.svg"
+            data-srcset="/images/orca-agent-team-workflow/paths.svg, /images/orca-agent-team-workflow/paths.svg 1.5x, /images/orca-agent-team-workflow/paths.svg 2x"
+            data-sizes="auto"
+            alt="同一组请求经原路径和新入口分别到达后端" />
+    </a><figcaption class="image-caption">图 3　兼容性验收时，两条路径要使用同一组输入。</figcaption>
+    </figure></p>
+<p>下面是这次网关本地验收报告里我挑出来的几项。它们分别回答了不同的问题。</p>
+<table>
+<thead>
+<tr>
+<th>要回答的问题</th>
+<th>实际怎么测</th>
+<th>这次看到了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户端走新入口后，原有行为还一致吗？</td>
+<td>同组请求分别走原路径和新入口，比较状态、正文和关键响应头</td>
+<td>这组 23 个用例全部对齐</td>
+</tr>
+<tr>
+<td>已经建立的连接能感知权限变化吗？</td>
+<td>建立 WebSocket，确认双向收发，撤销权限后让连接保持空闲</td>
+<td>从建立连接算起约 60 秒后关闭，关闭码 1008</td>
+</tr>
+<tr>
+<td>文件真的能拿回来吗？</td>
+<td>上传后用返回的地址下载，逐字节比较</td>
+<td>16 字节的样本原样读回。本机模拟了调用端，未覆盖真实公网路径</td>
+</tr>
+</tbody>
+</table>
+<p>上一篇比对 UUID，两个终端里的字符串相同就能说明结果传回来了。这次比对文件，两个响应里的下载地址可以完全不同。验收会话得沿着地址把文件取回来，才能说那 16 个字节原样回来了。</p>
+<p>而且这句结论还有范围。调用端是在本机模拟的，真实公网路径仍然要验。这一项会跟着报告交回 Lead，成为下一次派活的起点。</p>
+<p>这是后来在 staging 分批验收时，我和 Lead 的一段对话。我回复「可以」后，它先做了只读比对。要继续写入，还得等另一边的 Worker 跑完验收，以及对应的 PR 通过 CI。</p>
+<p><figure><a class="lightgallery" href="/images/orca-agent-team-workflow/orca-lead.png" title="Orca 中 Claude Lead 同时跟进 Worker 验收和 CI" data-thumbnail="/images/orca-agent-team-workflow/orca-lead.png" data-sub-html="<h2>图 4　Lead 终端实拍。验收和 CI 各有进度，Lead 负责判断何时可以继续。</h2><p>Orca 中 Claude Lead 同时跟进 Worker 验收和 CI</p>">
+        <img
+            class="lazyload"
+            src="/svg/loading/normal.min.svg"
+            data-src="/images/orca-agent-team-workflow/orca-lead.png"
+            data-srcset="/images/orca-agent-team-workflow/orca-lead.png, /images/orca-agent-team-workflow/orca-lead.png 1.5x, /images/orca-agent-team-workflow/orca-lead.png 2x"
+            data-sizes="auto"
+            alt="Orca 中 Claude Lead 同时跟进 Worker 验收和 CI" />
+    </a><figcaption class="image-caption">图 4　Lead 终端实拍。验收和 CI 各有进度，Lead 负责判断何时可以继续。</figcaption>
+    </figure></p>
+<p>验收结果回到 Lead。已经授权的工作范围内，满足评审、CI 和验收要求后，Lead 可以合并。涉及环境切换，按确认过的顺序执行。打 release tag、生产审批和发布 SDK，仍然单独找我确认。基础设施的 PR 合并了，也要另外记录有没有实际应用。</p>
+<h2 id="第二天我从哪里接着做">第二天，我从哪里接着做</h2>
+<p>我一般先找这个阶段的 Lead。它维护一份 Markdown 台账，详细的设计稿、各个 PR 的评审和验收报告放在旁边。台账只保留当前做决定需要的内容。</p>
+<p>以这个项目中间的一个时间点为例，台账可以压缩成这么几行：</p>
+<div class="highlight"><div class="chroma">
+<table class="lntable"><tr><td class="lntd">
+<pre tabindex="0" class="chroma"><code><span class="lnt">1
+</span><span class="lnt">2
+</span><span class="lnt">3
+</span><span class="lnt">4
+</span><span class="lnt">5
+</span></code></pre></td>
+<td class="lntd">
+<pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">已确定    新旧路径先对照结果，再分批切换。
+</span></span><span class="line"><span class="cl">已完成    第一批服务改动已合并，本地兼容性用例通过。
+</span></span><span class="line"><span class="cl">待验证    本机模拟过的文件调用，换到目标环境再跑。
+</span></span><span class="line"><span class="cl">待执行    基础设施变更已合并，尚未应用。
+</span></span><span class="line"><span class="cl">待决定    是否开始下一批切换。
+</span></span></code></pre></td></tr></table>
+</div>
+</div><p>实际台账还会带上 worktree、PR、提交版本、终端句柄和后台等待的任务。对话压缩了，Lead 先读台账。换一个会话接手，也可以从这里找到原来的实施者和对应的代码。</p>
+<p>这时我可以直接问：</p>
+<blockquote>
+<p>如果今天只切第一批，还有哪一条调用没在目标环境跑过？把它验完，告诉我能不能切，先不要动流量。</p>
+</blockquote>
+<p>上一篇的最后，我还在告诉两个会话，谁等谁、看哪份结果、接下来让谁修。这次我只问还有哪条调用没跑过。</p>
+<p>要是 Lead 能从台账里找出那次 16 字节的上传记录，知道当时只跑到了本机，安排人去目标环境补测，然后带着结果停在切流量之前，这一轮协作才算做完。</p>
+</div><div class="post-footer" id="post-footer">
+    <div class="post-info">
+        <div class="post-info-line">
+            <div class="post-info-mod">
+                <span>更新于 2026-12-24</span>
+            </div>
+            <div class="post-info-license"></div>
+        </div>
+        <div class="post-info-line">
+            <div class="post-info-md"><span>
+                            <a class="link-to-markdown" href="/orca-agent-team-workflow/index.md" target="_blank">阅读原始文档</a>
+                        </span></div>
+            <div class="post-info-share">
+                <span><a href="javascript:void(0);" title="分享到 Twitter" data-sharer="twitter" data-url="https://lxkaka.wang/orca-agent-team-workflow/" data-title="基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作" data-hashtags="Orca,Claude Code,Codex,Dev Container,Multi-Agent,Git Worktree"><i class="fab fa-twitter fa-fw"></i></a><a href="javascript:void(0);" title="分享到 Facebook" data-sharer="facebook" data-url="https://lxkaka.wang/orca-agent-team-workflow/" data-hashtag="Orca"><i class="fab fa-facebook-square fa-fw"></i></a><a href="javascript:void(0);" title="分享到 WhatsApp" data-sharer="whatsapp" data-url="https://lxkaka.wang/orca-agent-team-workflow/" data-title="基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作" data-web><i class="fab fa-whatsapp fa-fw"></i></a><a href="javascript:void(0);" title="分享到 微博" data-sharer="weibo" data-url="https://lxkaka.wang/orca-agent-team-workflow/" data-title="基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作"><i class="fab fa-weibo fa-fw"></i></a><a href="javascript:void(0);" title="分享到 百度" data-sharer="baidu" data-url="https://lxkaka.wang/orca-agent-team-workflow/" data-title="基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作"><i data-svg-src="https://cdn.jsdelivr.net/npm/simple-icons@2.12.0/icons/baidu.svg"></i></a></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="post-info-more">
+        <section class="post-tags"><i class="fas fa-tags fa-fw"></i>&nbsp;<a href="/tags/orca/">Orca</a>,&nbsp;<a href="/tags/claude-code/">Claude Code</a>,&nbsp;<a href="/tags/codex/">Codex</a>,&nbsp;<a href="/tags/dev-container/">Dev Container</a>,&nbsp;<a href="/tags/multi-agent/">Multi-Agent</a>,&nbsp;<a href="/tags/git-worktree/">Git Worktree</a></section>
+        <section>
+            <span><a href="javascript:void(0);" onclick="window.history.back();">返回</a></span>&nbsp;|&nbsp;<span><a href="/">主页</a></span>
+        </section>
+    </div>
+
+    <div class="post-nav"><a href="/remote-orca-agent-collaboration/" class="prev" rel="prev" title="基于 Orca 的远程多 Agent 协作开发"><i class="fas fa-angle-left fa-fw"></i>基于 Orca 的远程多 Agent 协作开发</a></div>
+</div>
+<div id="comments"><div id="disqus_thread" class="comment"></div><noscript>
+                Please enable JavaScript to view the comments powered by <a href="https://disqus.com/?ref_noscript">Disqus</a>.
+            </noscript></div></article></div>
+            </main><footer class="footer">
+        <div class="footer-container"><div class="footer-line">Welcome to lxkaka's blog</div><div class="footer-line"><i class="far fa-copyright fa-fw"></i><span itemprop="copyrightYear">2017 - 2026</span><span class="author" itemprop="copyrightHolder">&nbsp;<a href="https://www.lxkaka.wang" target="_blank">lxkaka</a></span>&nbsp;|&nbsp;<span class="license"><a rel="license external nofollow noopener noreffer" href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank">CC BY-NC 4.0</a></span></div>
+        </div>
+    </footer></div>
+
+        <div id="fixed-buttons"><a href="#" id="back-to-top" class="fixed-button" title="回到顶部">
+                <i class="fas fa-arrow-up fa-fw"></i>
+            </a><a href="#" id="view-comments" class="fixed-button" title="查看评论">
+                <i class="fas fa-comment fa-fw"></i>
+            </a>
+        </div><script type="text/javascript" src="https://lxkaka.disqus.com/embed.js" defer></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/smooth-scroll@16.1.3/dist/smooth-scroll.min.js"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/autocomplete.js@0.37.1/dist/autocomplete.min.js"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/lunr@2.3.8/lunr.min.js"></script><script type="text/javascript" src="/lib/lunr/lunr.stemmer.support.min.js"></script><script type="text/javascript" src="/lib/lunr/lunr.zh.min.js"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/lazysizes@5.2.0/lazysizes.min.js"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/clipboard@2.0.6/dist/clipboard.min.js"></script><script type="text/javascript" src="https://cdn.jsdelivr.net/npm/sharer.js@0.4.0/sharer.min.js"></script><script type="text/javascript">window.config={"code":{"copyTitle":"复制到剪贴板","maxShownLines":10},"comment":{},"search":{"highlightTag":"em","lunrIndexURL":"/index.json","lunrLanguageCode":"zh","lunrSegmentitURL":"/lib/lunr/lunr.segmentit.js","maxResultLength":10,"noResultsFound":"没有找到结果","snippetLength":50,"type":"lunr"}};</script><script type="text/javascript" src="/js/theme.min.js"></script><script type="text/javascript">
+            window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());
+            gtag('config', 'UA-173214698-1', { 'anonymize_ip': true });
+        </script><script type="text/javascript" src="https://www.googletagmanager.com/gtag/js?id=UA-173214698-1" async></script></body>
+</html>
+
+
+

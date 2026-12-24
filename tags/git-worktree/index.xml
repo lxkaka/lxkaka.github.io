@@ -1,0 +1,22 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title>Git Worktree - 标签 - lxkaka</title>
+        <link>https://lxkaka.wang/tags/git-worktree/</link>
+        <description>Git Worktree - 标签 - lxkaka</description>
+        <generator>Hugo -- gohugo.io</generator><language>zh-CN</language><managingEditor>linxiaoking@gmail.com (lxkaka)</managingEditor>
+            <webMaster>linxiaoking@gmail.com (lxkaka)</webMaster><copyright>This work is licensed under a Creative Commons Attribution-NonCommercial 4.0 International License.</copyright><lastBuildDate>Thu, 24 Dec 2026 16:13:00 &#43;0800</lastBuildDate><atom:link href="https://lxkaka.wang/tags/git-worktree/" rel="self" type="application/rss+xml" /><item>
+    <title>基于 Orca 的远程多 Agent 协作开发（二）：从会话交接到团队协作</title>
+    <link>https://lxkaka.wang/orca-agent-team-workflow/</link>
+    <pubDate>Thu, 24 Dec 2026 16:13:00 &#43;0800</pubDate>
+    <author>作者</author>
+    <guid>https://lxkaka.wang/orca-agent-team-workflow/</guid>
+    <description><![CDATA[上一篇《基于 Orca 的远程多 Agent 协作开发》里，我让 Claude 等 Codex 交回一个 UUID。 这个值由 Codex 在另一个终端里随机生成。Claude 事先不知道答案。等两个终端打]]></description>
+</item><item>
+    <title>基于 Orca 的远程多 Agent 协作开发</title>
+    <link>https://lxkaka.wang/remote-orca-agent-collaboration/</link>
+    <pubDate>Wed, 28 Oct 2026 21:52:21 &#43;0800</pubDate>
+    <author>作者</author>
+    <guid>https://lxkaka.wang/remote-orca-agent-collaboration/</guid>
+    <description><![CDATA[我的开发环境在远程 Linux 主机的 Dev Container 中。代码、依赖、测试服务以及 Claude Code、Codex 都已经在容器里，本地 Mac 负责交互。 前一篇用 cmux 管理远程 Claude Code]]></description>
+</item></channel>
+</rss>
